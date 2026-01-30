@@ -1,0 +1,24 @@
+# VORIS - Required Python Packages
+
+# Core Dependencies
+psutil>=5.9.0          # System and process monitoring
+PyYAML>=6.0            # Configuration file handling
+
+# Scientific Computing (for calculations)
+numpy>=1.24.0          # Numerical computing
+scipy>=1.10.0          # Scientific computing
+sympy>=1.12            # Symbolic mathematics
+
+# Voice Interface (optional but recommended)
+vosk>=0.3.45           # Offline speech recognition
+pyttsx3>=2.90          # Text-to-speech synthesis
+sounddevice>=0.4.6     # Audio I/O
+pyaudio>=0.2.13        # Alternative audio library
+
+# Utilities
+APScheduler>=3.10.0    # Task scheduling
+watchdog>=3.0.0        # File system monitoring
+rich>=13.0.0           # Terminal formatting
+
+# Optional Performance
+numba>=0.57.0          # JIT compilation for numerical code

@@ -1,0 +1,123 @@
+# VORIS Configuration File
+# Settings for the VORIS AI Assistant System
+
+# System Settings
+system:
+  version: "1.0.0"
+  log_level: "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  data_retention_days: 90
+  auto_backup: true
+  backup_interval_hours: 24
+
+# System Monitor Settings
+system_monitor:
+  poll_interval_seconds: 5
+  history_size: 1000
+  thresholds:
+    cpu_warning: 85.0
+    cpu_critical: 95.0
+    memory_warning: 85.0
+    memory_critical: 95.0
+    disk_warning: 90.0
+    disk_critical: 98.0
+
+# Timeline Settings
+timeline:
+  database_path: "data/voris_timeline.db"
+  snapshot_interval_hours: 6
+  auto_cleanup: true
+  cleanup_days: 90
+
+# Voice Interface Settings
+voice:
+  enabled: true
+  wake_word: "voris"
+  continuous_mode: false
+  
+  # Speech Recognition Settings
+  recognition:
+    model_path: null  # Set to path of Vosk model if available
+    sample_rate: 16000
+    language: "en-US"
+  
+  # Text-to-Speech Settings
+  tts:
+    engine: "pyttsx3"  # pyttsx3, espeak, festival
+    rate: 175  # Words per minute
+    volume: 0.9
+    voice_gender: "female"
+
+# Troubleshooting Settings
+troubleshooting:
+  auto_troubleshoot: true
+  auto_repair: true
+  create_backup_before_repair: true
+  max_repair_attempts: 3
+  
+  # Diagnostic Schedule
+  diagnostics:
+    run_on_startup: true
+    scheduled_interval_hours: 24
+    monitor_system_logs: true
+
+# Calculation Engine Settings
+calculation:
+  precision: 50
+  enable_symbolic_math: true
+  enable_statistics: true
+  history_size: 100
+
+# Self-Repair Settings
+self_repair:
+  enable_git_integration: true
+  auto_commit: true
+  commit_interval_hours: 6
+  backup_retention_days: 30
+  verify_integrity_on_startup: true
+  auto_repair_on_startup: false
+
+# Security Settings
+security:
+  require_confirmation_for:
+    - system_rollback
+    - package_removal
+    - file_deletion
+    - configuration_changes
+  
+  sudo_operations:
+    allow: true
+    timeout_minutes: 15
+
+# Performance Settings
+performance:
+  max_concurrent_operations: 4
+  cache_size_mb: 256
+  enable_optimization: true
+
+# Notification Settings
+notifications:
+  enable: true
+  levels:
+    - warning
+    - error
+    - critical
+  methods:
+    - log
+    - voice
+
+# Feature Flags
+features:
+  voice_interface: true
+  system_monitoring: true
+  troubleshooting: true
+  calculations: true
+  timeline_tracking: true
+  self_repair: true
+  predictive_analytics: true
+
+# Advanced Settings
+advanced:
+  debug_mode: false
+  profiling: false
+  telemetry: false  # All telemetry is local only
+  experimental_features: false
