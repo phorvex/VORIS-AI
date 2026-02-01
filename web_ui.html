@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VORIS - Web Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 800px;
+            width: 100%;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .status-bar {
+            padding: 15px 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #dc3545;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-dot.connected {
+            background: #28a745;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .chat-container {
+            padding: 30px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+        }
+        
+        .message.user {
+            flex-direction: row-reverse;
+        }
+        
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            flex-shrink: 0;
+        }
+        
+        .message.user .message-avatar {
+            background: #667eea;
+        }
+        
+        .message.assistant .message-avatar {
+            background: #764ba2;
+        }
+        
+        .message-content {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 15px;
+            max-width: 70%;
+        }
+        
+        .message.user .message-content {
+            background: #667eea;
+            color: white;
+        }
+        
+        .message-content p {
+            line-height: 1.6;
+        }
+        
+        .input-container {
+            padding: 20px 30px;
+            border-top: 1px solid #dee2e6;
+            display: flex;
+            gap: 15px;
+        }
+
+        .model-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .model-controls select,
+        .model-controls input {
+            padding: 8px 10px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .model-controls button {
+            padding: 8px 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        #messageInput {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        #messageInput:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        #sendButton {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        #sendButton:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        #sendButton:disabled {
+            opacity: 0.6;
+            cursor: not-started;
+        }
+        
+        .loading {
+            display: flex;
+            gap: 5px;
+            padding: 10px;
+        }
+        
+        .loading-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #667eea;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        
+        .loading-dot:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        
+        .welcome {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+        
+        .welcome h2 {
+            margin-bottom: 15px;
+            color: #495057;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 VORIS</h1>
+            <p>Versatile Offline Responsive Intelligence System</p>
+        </div>
+        
+        <div class="status-bar">
+            <div class="status-indicator">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Connecting...</span>
+            </div>
+            <div class="model-controls">
+                <label for="modelSelect">Model:</label>
+                <select id="modelSelect"></select>
+                <button id="refreshModels">Refresh</button>
+                <input id="pullModelInput" type="text" placeholder="model name (e.g. phi3.5)" />
+                <button id="pullModelBtn">Download</button>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div style="border-bottom: 1px solid #dee2e6; display: flex; background: #f8f9fa;">
+            <button class="tab-btn active" data-tab="chat" style="flex: 1; padding: 12px; border: none; background: transparent; cursor: pointer; font-weight: 600; color: #667eea; border-bottom: 3px solid #667eea;">Chat</button>
+            <button class="tab-btn" data-tab="status" style="flex: 1; padding: 12px; border: none; background: transparent; cursor: pointer; font-weight: 600; color: #999;">Status</button>
+            <button class="tab-btn" data-tab="diagnostics" style="flex: 1; padding: 12px; border: none; background: transparent; cursor: pointer; font-weight: 600; color: #999;">Diagnostics</button>
+            <button class="tab-btn" data-tab="timeline" style="flex: 1; padding: 12px; border: none; background: transparent; cursor: pointer; font-weight: 600; color: #999;">Timeline</button>
+            <button class="tab-btn" data-tab="calculate" style="flex: 1; padding: 12px; border: none; background: transparent; cursor: pointer; font-weight: 600; color: #999;">Calculate</button>
+        </div>
+        
+        <!-- Tab Content -->
+        <div class="tab-content" id="chatTab">
+            <div class="chat-container" id="chatContainer">
+                <div class="welcome">
+                    <h2>Welcome to VORIS!</h2>
+                    <p>Your AI assistant is ready to help. Ask me anything!</p>
+                </div>
+            </div>
+            
+            <div class="input-container">
+                <input 
+                    type="text" 
+                    id="messageInput" 
+                    placeholder="Type your message..." 
+                    autocomplete="off"
+                />
+                <button id="sendButton">Send</button>
+            </div>
+        </div>
+
+        <div class="tab-content" id="statusTab" style="display: none;">
+            <div class="chat-container" id="statusContainer">
+                <div class="welcome">
+                    <p>Loading system status...</p>
+                </div>
+            </div>
+            <div class="input-container">
+                <button id="refreshStatusBtn" style="flex: 1;">Refresh Status</button>
+            </div>
+        </div>
+
+        <div class="tab-content" id="diagnosticsTab" style="display: none;">
+            <div class="chat-container" id="diagnosticsContainer">
+                <div class="welcome">
+                    <p>Loading diagnostics...</p>
+                </div>
+            </div>
+            <div class="input-container">
+                <button id="runDiagnosticsBtn" style="flex: 1;">Run Diagnostics</button>
+            </div>
+        </div>
+
+        <div class="tab-content" id="timelineTab" style="display: none;">
+            <div class="chat-container" id="timelineContainer">
+                <div class="welcome">
+                    <p>Loading timeline...</p>
+                </div>
+            </div>
+            <div class="input-container">
+                <button id="refreshTimelineBtn" style="flex: 1;">Refresh Timeline</button>
+            </div>
+        </div>
+
+        <div class="tab-content" id="calculateTab" style="display: none;">
+            <div class="chat-container" id="calculateContainer">
+                <div class="welcome">
+                    <h3>Math Calculator</h3>
+                    <p>Enter a mathematical expression to evaluate</p>
+                </div>
+            </div>
+            <div class="input-container">
+                <input 
+                    type="text" 
+                    id="calcInput" 
+                    placeholder="e.g., 2 + 2, sqrt(16), sin(pi/2)" 
+                    autocomplete="off"
+                />
+                <button id="calcButton">Calculate</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+        const chatContainer = document.getElementById('chatContainer');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const modelSelect = document.getElementById('modelSelect');
+        const refreshModels = document.getElementById('refreshModels');
+        const pullModelInput = document.getElementById('pullModelInput');
+        const pullModelBtn = document.getElementById('pullModelBtn');
+        let currentModel = '';
+        const MODEL_STORAGE_KEY = 'voris_selected_model';
+
+        // Tab Management
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => tab.style.display = 'none');
+            // Remove active from all buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.style.color = '#999';
+                btn.style.borderBottomColor = 'transparent';
+            });
+            // Show selected tab
+            document.getElementById(tabName + 'Tab').style.display = 'block';
+            // Add active to button
+            document.querySelector(`[data-tab="${tabName}"]`).style.color = '#667eea';
+            document.querySelector(`[data-tab="${tabName}"]`).style.borderBottomColor = '#667eea';
+        }
+
+        // Check connection status
+        async function checkStatus() {
+            try {
+                const response = await fetch(`${API_URL}/llm/status`);
+                const data = await response.json();
+                
+                if (data.available) {
+                    statusDot.classList.add('connected');
+                    statusText.textContent = 'Connected';
+                    currentModel = data.model || '';
+                } else {
+                    statusDot.classList.remove('connected');
+                    statusText.textContent = 'LLM Unavailable';
+                    currentModel = '';
+                }
+            } catch (error) {
+                statusDot.classList.remove('connected');
+                statusText.textContent = 'Disconnected';
+                currentModel = '';
+            }
+        }
+
+        async function loadModels() {
+            try {
+                const response = await fetch(`${API_URL}/llm/models`);
+                const data = await response.json();
+                const models = data.models || [];
+                modelSelect.innerHTML = '';
+                const savedModel = localStorage.getItem(MODEL_STORAGE_KEY);
+                models.forEach((m) => {
+                    const option = document.createElement('option');
+                    option.value = m;
+                    option.textContent = m;
+                    if (savedModel ? m === savedModel : m === currentModel) option.selected = true;
+                    modelSelect.appendChild(option);
+                });
+                if (savedModel && !models.includes(savedModel)) {
+                    const option = document.createElement('option');
+                    option.value = savedModel;
+                    option.textContent = `${savedModel} (custom)`;
+                    option.selected = true;
+                    modelSelect.appendChild(option);
+                }
+            } catch (error) {
+                // ignore
+            }
+        }
+
+        // Add message to chat
+        function addMessage(text, isUser) {
+            const welcome = chatContainer.querySelector('.welcome');
+            if (welcome) welcome.remove();
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'assistant'}`;
+            
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${isUser ? 'U' : 'AI'}</div>
+                <div class="message-content">
+                    <p>${text}</p>
+                </div>
+            `;
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Show loading indicator
+        function showLoading() {
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'message assistant';
+            loadingDiv.id = 'loadingMessage';
+            loadingDiv.innerHTML = `
+                <div class="message-avatar">AI</div>
+                <div class="message-content">
+                    <div class="loading">
+                        <div class="loading-dot"></div>
+                        <div class="loading-dot"></div>
+                        <div class="loading-dot"></div>
+                    </div>
+                </div>
+            `;
+            chatContainer.appendChild(loadingDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Remove loading indicator
+        function hideLoading() {
+            const loading = document.getElementById('loadingMessage');
+            if (loading) loading.remove();
+        }
+
+        // Display content in container
+        function displayContent(container, content) {
+            const welcome = container.querySelector('.welcome');
+            if (welcome) welcome.remove();
+            const pre = document.createElement('pre');
+            pre.style.whiteSpace = 'pre-wrap';
+            pre.style.wordWrap = 'break-word';
+            pre.style.padding = '20px';
+            pre.textContent = JSON.stringify(content, null, 2);
+            container.appendChild(pre);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Send message
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // Disable input
+            messageInput.value = '';
+            messageInput.disabled = true;
+            sendButton.disabled = true;
+
+            // Add user message
+            addMessage(message, true);
+            showLoading();
+
+            try {
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 180000);
+
+                const response = await fetch(`${API_URL}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message, model: modelSelect.value || undefined }),
+                    signal: controller.signal,
+                });
+
+                clearTimeout(timeout);
+
+                hideLoading();
+
+                if (response.ok) {
+                    const data = await response.json();
+                    addMessage(data.response, false);
+                } else {
+                    const error = await response.json();
+                    addMessage(`Error: ${error.detail || 'Failed to get response'}`, false);
+                }
+            } catch (error) {
+                hideLoading();
+                addMessage(`Error: ${error.message || 'Request failed'}. Make sure the backend is running on ${API_URL}`, false);
+            }
+
+            // Re-enable input
+            messageInput.disabled = false;
+            sendButton.disabled = false;
+            messageInput.focus();
+        }
+
+        // System Status
+        async function loadSystemStatus() {
+            const container = document.getElementById('statusContainer');
+            const welcome = container.querySelector('.welcome');
+            if (welcome) {
+                welcome.innerHTML = '<p>Loading system status...</p>';
+            }
+            try {
+                const response = await fetch(`${API_URL}/voris/status`);
+                if (response.ok) {
+                    const data = await response.json();
+                    displayContent(container, data);
+                } else {
+                    const err = await response.json();
+                    container.innerHTML = `<div style="padding: 20px; color: red;">Error: ${err.detail || 'Failed to load status'}</div>`;
+                }
+            } catch (e) {
+                container.innerHTML = `<div style="padding: 20px; color: red;">Error: ${e.message}</div>`;
+            }
+        }
+
+        // Diagnostics
+        async function loadDiagnostics() {
+            const container = document.getElementById('diagnosticsContainer');
+            const welcome = container.querySelector('.welcome');
+            if (welcome) {
+                welcome.innerHTML = '<p>Running diagnostics...</p>';
+            }
+            try {
+                const response = await fetch(`${API_URL}/voris/diagnostics`);
+                if (response.ok) {
+                    const data = await response.json();
+                    displayContent(container, data);
+                } else {
+                    const err = await response.json();
+                    container.innerHTML = `<div style="padding: 20px; color: red;">Error: ${err.detail || 'Failed to run diagnostics'}</div>`;
+                }
+            } catch (e) {
+                container.innerHTML = `<div style="padding: 20px; color: red;">Error: ${e.message}</div>`;
+            }
+        }
+
+        // Timeline
+        async function loadTimeline() {
+            const container = document.getElementById('timelineContainer');
+            const welcome = container.querySelector('.welcome');
+            if (welcome) {
+                welcome.innerHTML = '<p>Loading timeline...</p>';
+            }
+            try {
+                const response = await fetch(`${API_URL}/voris/timeline`);
+                if (response.ok) {
+                    const data = await response.json();
+                    displayContent(container, data);
+                } else {
+                    const err = await response.json();
+                    container.innerHTML = `<div style="padding: 20px; color: red;">Error: ${err.detail || 'Failed to load timeline'}</div>`;
+                }
+            } catch (e) {
+                container.innerHTML = `<div style="padding: 20px; color: red;">Error: ${e.message}</div>`;
+            }
+        }
+
+        // Calculate
+        async function calculate() {
+            const expr = document.getElementById('calcInput').value.trim();
+            if (!expr) return;
+
+            document.getElementById('calcInput').disabled = true;
+            document.getElementById('calcButton').disabled = true;
+
+            const container = document.getElementById('calculateContainer');
+            const welcome = container.querySelector('.welcome');
+            if (welcome) welcome.remove();
+
+            const resultDiv = document.createElement('div');
+            resultDiv.style.padding = '20px';
+            resultDiv.style.background = '#f8f9fa';
+            resultDiv.style.borderRadius = '8px';
+            resultDiv.style.marginBottom = '10px';
+            resultDiv.innerHTML = `<strong>Calculating:</strong> ${expr}<br><em>Processing...</em>`;
+            container.appendChild(resultDiv);
+
+            try {
+                const response = await fetch(`${API_URL}/voris/calculate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ expression: expr })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    resultDiv.innerHTML = `<strong>Expression:</strong> ${expr}<br><strong>Result:</strong> ${data.result}`;
+                } else {
+                    resultDiv.innerHTML = `<strong>Error:</strong> ${data.detail || 'Calculation failed'}`;
+                }
+            } catch (e) {
+                resultDiv.innerHTML = `<strong>Error:</strong> ${e.message}`;
+            }
+
+            document.getElementById('calcInput').disabled = false;
+            document.getElementById('calcButton').disabled = false;
+        }
+
+        // Event listeners
+        sendButton.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tab = btn.dataset.tab;
+                switchTab(tab);
+                if (tab === 'status') loadSystemStatus();
+                if (tab === 'diagnostics') loadDiagnostics();
+                if (tab === 'timeline') loadTimeline();
+            });
+        });
+
+        document.getElementById('refreshStatusBtn').addEventListener('click', loadSystemStatus);
+        document.getElementById('runDiagnosticsBtn').addEventListener('click', loadDiagnostics);
+        document.getElementById('refreshTimelineBtn').addEventListener('click', loadTimeline);
+        document.getElementById('calcButton').addEventListener('click', calculate);
+        document.getElementById('calcInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') calculate();
+        });
+
+        refreshModels.addEventListener('click', async () => {
+            await checkStatus();
+            await loadModels();
+        });
+
+        modelSelect.addEventListener('change', () => {
+            localStorage.setItem(MODEL_STORAGE_KEY, modelSelect.value);
+        });
+
+        pullModelBtn.addEventListener('click', async () => {
+            const modelName = pullModelInput.value.trim();
+            if (!modelName) return;
+            pullModelBtn.disabled = true;
+            pullModelBtn.textContent = 'Downloading...';
+            try {
+                const response = await fetch(`${API_URL}/llm/pull`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ model: modelName })
+                });
+                if (!response.ok) {
+                    const err = await response.json();
+                    addMessage(`Download failed: ${err.detail || 'Unknown error'}`, false);
+                } else {
+                    addMessage(`Download started for ${modelName}. Refresh models when complete.`, false);
+                }
+            } catch (e) {
+                addMessage(`Download failed: ${e.message || 'Unknown error'}`, false);
+            } finally {
+                pullModelBtn.disabled = false;
+                pullModelBtn.textContent = 'Download';
+            }
+        });
+
+        // Initialize
+        checkStatus().then(loadModels);
+        setInterval(checkStatus, 5000);
+        messageInput.focus();
+    </script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+name: voris_ui
+description: Cross-platform UI for VORIS - Versatile Offline Responsive Intelligence System
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # UI & Design
+  cupertino_icons: ^1.0.6
+  google_fonts: ^6.1.0
+  flutter_animate: ^4.3.0
+  
+  # State Management
+  provider: ^6.1.1
+  
+  # HTTP & API
+  http: ^1.1.2
+  dio: ^5.4.0
+  
+  # Storage
+  shared_preferences: ^2.2.2
+  
+  # Audio/Video (temporarily disabled for Linux build)
+  # audioplayers: ^5.2.1
+  # video_player: ^2.8.1
+  
+  # Camera & Permissions (temporarily disabled for Linux build)
+  # camera: ^0.10.5+9
+  # permission_handler: ^11.1.0
+  
+  # Voice & Speech (temporarily disabled for Linux build)
+  # speech_to_text: ^6.5.1
+  # flutter_tts: ^3.8.5
+  
+  # Charts & Visualization
+  fl_chart: ^0.65.0
+  
+  # Icons & Animations
+  font_awesome_flutter: ^10.6.0
+  lottie: ^2.7.0
+  
+  # WebSocket for real-time updates
+  web_socket_channel: ^2.4.0
+  
+  # Utilities
+  intl: ^0.18.1
+  url_launcher: ^6.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/
+    
+  # Uncomment after adding Orbitron font files to assets/fonts/
+  # fonts:
+  #   - family: Orbitron
+  #     fonts:
+  #       - asset: assets/fonts/Orbitron-Regular.ttf
+  #       - asset: assets/fonts/Orbitron-Bold.ttf
+  #         weight: 700

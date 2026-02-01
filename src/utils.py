@@ -83,7 +83,47 @@ def get_default_config() -> Dict[str, Any]:
             'troubleshooting': True,
             'calculations': True,
             'timeline_tracking': True,
-            'self_repair': True
+            'self_repair': True,
+            'perception': True
+        },
+        'perception': {
+            'enabled': True,
+            'face': {
+                'enabled': True,
+                'match_threshold': 0.6,
+                'haar_cascade_path': None
+            },
+            'voice': {
+                'enabled': True,
+                'match_threshold': 0.75,
+                'sample_rate': 16000
+            },
+            'body_language': {
+                'enabled': True,
+                'model_complexity': 1,
+                'min_detection_confidence': 0.5,
+                'min_tracking_confidence': 0.5
+            },
+            'patterns': {
+                'window_seconds': 30,
+                'max_events': 500
+            }
+        },
+        'camera': {
+            'enabled': True,
+            'device_index': 0,
+            'fps': 10,
+            'width': None,
+            'height': None,
+            'source_name': 'camera0'
+        },
+        'media': {
+            'enabled': True
+        },
+        'api_server': {
+            'enabled': True,
+            'host': '0.0.0.0',
+            'port': 8080
         }
     }
 
@@ -273,7 +313,14 @@ def check_dependencies() -> Dict[str, bool]:
         'vosk': False,
         'pyttsx3': False,
         'sounddevice': False,
-        'yaml': False
+        'yaml': False,
+        'cv2': False,
+        'mediapipe': False,
+        'face_recognition': False,
+        'resemblyzer': False,
+        'vlc': False,
+        'fastapi': False,
+        'uvicorn': False
     }
     
     for dep in dependencies:

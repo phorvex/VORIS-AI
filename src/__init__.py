@@ -13,6 +13,11 @@ from .troubleshooting_engine import TroubleshootingEngine
 from .voice_interface import VoiceInterface
 from .calculation_engine import CalculationEngine
 from .self_repair import SelfRepair
+from .perception_engine import PerceptionEngine
+from .camera_capture import CameraCapture
+from .media_player import MediaPlayer
+from .api_server import APIServer
+from .llm_engine import LLMEngine
 
 __all__ = [
     'VORISCore',
@@ -21,5 +26,10 @@ __all__ = [
     'TroubleshootingEngine',
     'VoiceInterface',
     'CalculationEngine',
-    'SelfRepair'
+    'SelfRepair',
+    'PerceptionEngine',
+    'CameraCapture',
+    'MediaPlayer',
+    'APIServer',
+    'LLMEngine'
 ]

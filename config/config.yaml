@@ -114,6 +114,68 @@ features:
   timeline_tracking: true
   self_repair: true
   predictive_analytics: true
+  perception: true
+
+# Perception Settings (Face, Voice, Body Language, Patterns)
+perception:
+  enabled: true
+
+  face:
+    enabled: true
+    match_threshold: 0.6
+    haar_cascade_path: null
+
+  voice:
+    enabled: true
+    match_threshold: 0.75
+    sample_rate: 16000
+
+  body_language:
+    enabled: true
+    model_complexity: 1
+    min_detection_confidence: 0.5
+    min_tracking_confidence: 0.5
+
+  patterns:
+    window_seconds: 30
+    max_events: 500
+
+# Camera Capture Settings
+camera:
+  enabled: true
+  device_index: 0
+  fps: 10
+  width: null
+  height: null
+  source_name: "camera0"
+
+# Media Player Settings
+media:
+  enabled: true
+
+# LLM (Language Model) Settings - Neural-Chat via Ollama
+llm:
+  enabled: true
+  model: "phi3.5"  # Using phi3.5 (2.2GB, faster than neural-chat)
+  host: "localhost"
+  port: 11434
+  
+  # Generation Settings
+  temperature: 0.7  # 0.0 = deterministic, 1.0 = creative
+  max_tokens: 100  # Reduced for faster responses
+  top_p: 0.95
+  top_k: 40
+  
+  # Connection Settings
+  timeout_seconds: 120  # Reasonable timeout for phi3.5
+  retry_attempts: 2
+  retry_delay_seconds: 1
+
+# API Server Settings
+api_server:
+  enabled: true
+  host: "0.0.0.0"
+  port: 8080
 
 # Advanced Settings
 advanced:

@@ -18,6 +18,12 @@ from system_monitor import SystemMonitor
 from timeline_manager import TimelineManager
 from troubleshooting_engine import TroubleshootingEngine
 from voice_interface import VoiceInterface, VoiceCommandHandler
+from perception_engine import PerceptionEngine
+from camera_capture import CameraCapture
+from media_player import MediaPlayer
+from api_server import APIServer
+from llm_engine import LLMEngine
+from utils import load_config
 from calculation_engine import CalculationEngine
 from self_repair import SelfRepair
 
@@ -55,6 +61,7 @@ class VORISCore:
         self.root_dir = root_dir
         self.is_running = False
         self.start_time = None
+        self.config = load_config(os.path.join(self.root_dir, 'config', 'config.yaml'))
         
         # Ensure required directories exist
         self._ensure_directories()
@@ -70,8 +77,58 @@ class VORISCore:
             self.self_repair = SelfRepair(self.root_dir)
             self.voice = VoiceInterface(
                 wake_word="voris",
-                command_callback=self._handle_voice_command
+                command_callback=self._handle_voice_command,
+                audio_frame_callback=self._handle_audio_frame
             )
+
+            # Initialize perception engine (face/voice/body/patterns)
+            features = self.config.get('features', {})
+            perception_config = self.config.get('perception', {})
+            if features.get('perception', True) and perception_config.get('enabled', True):
+                self.perception = PerceptionEngine(
+                    config=perception_config,
+                    event_callback=self._handle_perception_event
+                )
+            else:
+                self.perception = None
+
+            camera_config = self.config.get('camera', {})
+            if self.perception and camera_config.get('enabled', True):
+                self.camera = CameraCapture(
+                    device_index=int(camera_config.get('device_index', 0)),
+                    fps=int(camera_config.get('fps', 10)),
+                    width=camera_config.get('width'),
+                    height=camera_config.get('height'),
+                    frame_callback=self._handle_camera_frame,
+                    source_name=camera_config.get('source_name')
+                )
+            else:
+                self.camera = None
+
+            media_config = self.config.get('media', {})
+            self.media = MediaPlayer(media_config)
+
+            api_config = self.config.get('api_server', {})
+            self.api_server = APIServer(
+                core=self,
+                host=api_config.get('host', '0.0.0.0'),
+                port=int(api_config.get('port', 8080)),
+                enabled=api_config.get('enabled', True)
+            )
+
+            # Initialize LLM Engine (Neural-Chat via Ollama)
+            llm_config = self.config.get('llm', {})
+            if llm_config.get('enabled', True):
+                self.llm = LLMEngine(
+                    model=llm_config.get('model', 'neural-chat'),
+                    host=llm_config.get('host', 'localhost'),
+                    port=int(llm_config.get('port', 11434)),
+                    timeout_seconds=int(llm_config.get('timeout_seconds', 120)),
+                    max_tokens=int(llm_config.get('max_tokens', 150))
+                )
+                logger.info(f"LLM Engine initialized: {self.llm.model if self.llm.enabled else 'disabled'}")
+            else:
+                self.llm = None
             
             # Log initialization
             self.timeline.add_event(
@@ -108,14 +165,27 @@ class VORISCore:
         # Start system monitoring
         self.system_monitor.start_monitoring()
         
+        # Skip initial diagnostics for faster startup
         # Run initial diagnostics
-        logger.info("Running initial diagnostics...")
-        initial_check = self.troubleshooter.run_diagnostics()
-        if initial_check:
-            logger.warning(f"Detected {len(initial_check)} issues during startup")
+        # logger.info("Running initial diagnostics...")
+        # initial_check = self.troubleshooter.run_diagnostics()
+        # if initial_check:
+        #     logger.warning(f"Detected {len(initial_check)} issues during startup")
         
         # Start voice interface
         self.voice.start()
+
+        # Start perception engine
+        if self.perception:
+            self.perception.start()
+
+        # Start camera capture
+        if self.camera:
+            self.camera.start()
+
+        # Start API server
+        if self.api_server:
+            self.api_server.start()
         
         # Log start event
         self.timeline.add_event(
@@ -137,6 +207,18 @@ class VORISCore:
         
         # Stop voice interface
         self.voice.stop()
+
+        # Stop perception engine
+        if self.perception:
+            self.perception.stop()
+
+        # Stop camera capture
+        if self.camera:
+            self.camera.stop()
+
+        # Stop API server
+        if self.api_server:
+            self.api_server.stop()
         
         # Stop system monitoring
         self.system_monitor.stop_monitoring()
@@ -222,6 +304,38 @@ class VORISCore:
         except Exception as e:
             logger.error(f"Error handling command: {e}")
             return "I encountered an error processing that request. Please try again."
+
+    def _handle_perception_event(self, event: Dict[str, Any]):
+        """
+        Handle perception events and log to timeline.
+
+        Args:
+            event: Perception event payload
+        """
+        try:
+            event_type = event.get('event_type', 'perception_event')
+            summary = event.get('summary', 'Perception event')
+            severity = event.get('severity', 'info')
+
+            self.timeline.add_event(
+                event_type=event_type,
+                category='perception',
+                description=summary,
+                details=event,
+                severity=severity
+            )
+        except Exception as e:
+            logger.debug(f"Failed to log perception event: {e}")
+
+    def _handle_audio_frame(self, audio: Any, sample_rate: int):
+        """Forward audio frames to perception engine for speaker recognition."""
+        if self.perception:
+            self.perception.submit_audio(audio, sample_rate, source="microphone")
+
+    def _handle_camera_frame(self, frame_bgr: Any, source: str):
+        """Forward camera frames to perception engine for visual analysis."""
+        if self.perception:
+            self.perception.submit_frame(frame_bgr, source=source)
     
     def _cmd_status(self) -> str:
         """Get system status."""
@@ -383,10 +497,64 @@ class VORISCore:
         elif command_lower == 'stats':
             stats = self.get_statistics()
             return f"System Statistics:\n{self._format_stats(stats)}"
+
+        elif command_lower.startswith('play '):
+            source = command[5:].strip()
+            if not self.media or not self.media.enabled:
+                return "Media playback is not enabled."
+            if not self.media.is_valid_source(source):
+                return "That media source is not valid. Please provide a valid file path or URL."
+            return "Playing media." if self.media.play(source) else "I couldn't start playback."
+
+        elif command_lower in ['pause', 'pause media']:
+            if not self.media:
+                return "Media playback is not enabled."
+            return "Paused." if self.media.pause() else "Pause is unavailable."
+
+        elif command_lower in ['stop', 'stop media']:
+            if not self.media:
+                return "Media playback is not enabled."
+            return "Stopped." if self.media.stop() else "Stop is unavailable."
         
         else:
-            # Pass to voice interface for natural language processing
+            # Use LLM for natural language understanding if available
+            if self.llm and self.llm.is_available():
+                system_context = f"""You are VORIS (Versatile Offline Resource and Intelligence System), an advanced AI assistant.
+
+Current system status: {self._get_quick_status()}
+
+You are running on this user's local machine with full access to:
+- System monitoring and diagnostics
+- Timeline tracking and event logging
+- Complex calculations and data analysis
+- Voice interaction capabilities
+- Media playback control
+- Troubleshooting and self-repair functions
+
+You can help with any question or task without limitations. Always:
+- Be helpful, accurate, and comprehensive
+- Identify yourself as VORIS when asked
+- Provide detailed explanations when appropriate
+- Admit uncertainty rather than guessing"""
+                
+                response = self.llm.chat(command, system_context=system_context)
+                if response:
+                    return response
+            
+            # Fall back to voice interface for basic processing
             return self.voice.process_text_command(command)
+    
+    def _get_quick_status(self) -> str:
+        """Get a quick summary of system status for LLM context."""
+        cpu_metrics = self.system_monitor.get_cpu_metrics()
+        memory_metrics = self.system_monitor.get_memory_metrics()
+        disk_metrics = self.system_monitor.get_disk_metrics()
+        
+        cpu_percent = cpu_metrics.get('percent', 0)
+        memory_percent = (memory_metrics.get('used', 0) / memory_metrics.get('total', 1)) * 100
+        disk_percent = (disk_metrics.get('used', 0) / disk_metrics.get('total', 1)) * 100
+        
+        return f"CPU: {cpu_percent:.1f}%, Memory: {memory_percent:.1f}%, Disk: {disk_percent:.1f}%"
     
     def get_statistics(self) -> Dict[str, Any]:
         """Get comprehensive system statistics."""
@@ -396,7 +564,12 @@ class VORISCore:
             'system': self.system_monitor.get_system_info(),
             'timeline': self.timeline.get_statistics(),
             'voice': self.voice.get_statistics(),
-            'calculation_history': len(self.calculator.history)
+            'calculation_history': len(self.calculator.history),
+            'perception': self.perception.get_statistics() if self.perception else {'enabled': False},
+            'media': self.media.status() if self.media else {'enabled': False},
+            'api_server': {
+                'enabled': bool(self.api_server)
+            }
         }
     
     def _format_stats(self, stats: Dict[str, Any]) -> str:

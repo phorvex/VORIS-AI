@@ -58,7 +58,8 @@ class VoiceInterface:
         self,
         wake_word: str = "voris",
         model_path: Optional[str] = None,
-        command_callback: Optional[Callable] = None
+        command_callback: Optional[Callable] = None,
+        audio_frame_callback: Optional[Callable[[Any, int], None]] = None
     ):
         """
         Initialize voice interface.
@@ -70,6 +71,7 @@ class VoiceInterface:
         """
         self.wake_word = wake_word.lower()
         self.command_callback = command_callback
+        self.audio_frame_callback = audio_frame_callback
         self.state = VoiceState.IDLE
         
         # Audio settings
@@ -208,6 +210,13 @@ class VoiceInterface:
             logger.warning(f"Audio status: {status}")
         
         self.audio_queue.put(bytes(indata))
+
+        if self.audio_frame_callback and AUDIO_AVAILABLE:
+            try:
+                audio = np.frombuffer(indata, dtype=np.int16).astype(np.float32) / 32768.0
+                self.audio_frame_callback(audio, self.sample_rate)
+            except Exception as exc:
+                logger.debug(f"Audio frame callback failed: {exc}")
     
     def _process_speech(self, text: str):
         """Process recognized speech."""
