@@ -27,12 +27,16 @@ from utils import load_config
 from calculation_engine import CalculationEngine
 from self_repair import SelfRepair
 
+# Ensure logs directory exists before configuring the file handler
+_logs_dir = os.path.join(os.path.dirname(__file__), '..', 'logs')
+os.makedirs(_logs_dir, exist_ok=True)
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler(os.path.join(os.path.dirname(__file__), '../logs/voris.log')),
+        logging.FileHandler(os.path.join(_logs_dir, 'voris.log')),
         logging.StreamHandler()
     ]
 )

@@ -198,7 +198,7 @@
         
         #sendButton:disabled {
             opacity: 0.6;
-            cursor: not-started;
+            cursor: not-allowed;
         }
         
         .loading {
@@ -338,7 +338,7 @@
     </div>
 
     <script>
-        const API_URL = 'http://localhost:8000';
+        const API_URL = 'http://localhost:8080';
         const chatContainer = document.getElementById('chatContainer');
         const messageInput = document.getElementById('messageInput');
         const sendButton = document.getElementById('sendButton');
@@ -370,16 +370,25 @@
         // Check connection status
         async function checkStatus() {
             try {
-                const response = await fetch(`${API_URL}/llm/status`);
-                const data = await response.json();
-                
-                if (data.available) {
-                    statusDot.classList.add('connected');
-                    statusText.textContent = 'Connected';
-                    currentModel = data.model || '';
-                } else {
-                    statusDot.classList.remove('connected');
-                    statusText.textContent = 'LLM Unavailable';
+                // First check general VORIS health
+                const healthResp = await fetch(`${API_URL}/health`);
+                if (!healthResp.ok) throw new Error('Unhealthy');
+
+                statusDot.classList.add('connected');
+
+                // Then check LLM availability for model features
+                try {
+                    const llmResp = await fetch(`${API_URL}/llm/status`);
+                    const llmData = await llmResp.json();
+                    if (llmData.available) {
+                        statusText.textContent = 'Connected (LLM ready)';
+                        currentModel = llmData.model || '';
+                    } else {
+                        statusText.textContent = 'Connected (no LLM)';
+                        currentModel = '';
+                    }
+                } catch (_) {
+                    statusText.textContent = 'Connected (no LLM)';
                     currentModel = '';
                 }
             } catch (error) {
@@ -490,26 +499,50 @@
                 const controller = new AbortController();
                 const timeout = setTimeout(() => controller.abort(), 180000);
 
-                const response = await fetch(`${API_URL}/chat`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ message: message, model: modelSelect.value || undefined }),
-                    signal: controller.signal,
-                });
+                // Try LLM chat first; fall back to VORIS command if unavailable
+                let responseText = null;
+                let usedFallback = false;
 
-                clearTimeout(timeout);
+                if (currentModel) {
+                    const response = await fetch(`${API_URL}/chat`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: message, model: modelSelect.value || undefined }),
+                        signal: controller.signal,
+                    });
+                    clearTimeout(timeout);
+                    if (response.ok) {
+                        const data = await response.json();
+                        responseText = data.response;
+                    } else if (response.status === 503) {
+                        usedFallback = true;
+                    } else {
+                        const error = await response.json();
+                        responseText = `Error: ${error.detail || 'Failed to get response'}`;
+                    }
+                } else {
+                    clearTimeout(timeout);
+                    usedFallback = true;
+                }
+
+                if (usedFallback) {
+                    // No LLM available – use the VORIS command endpoint
+                    const cmdResponse = await fetch(`${API_URL}/voris/command`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ text: message }),
+                    });
+                    if (cmdResponse.ok) {
+                        const cmdData = await cmdResponse.json();
+                        responseText = cmdData.result;
+                    } else {
+                        const cmdErr = await cmdResponse.json();
+                        responseText = `Error: ${cmdErr.detail || 'Failed to get response'}`;
+                    }
+                }
 
                 hideLoading();
-
-                if (response.ok) {
-                    const data = await response.json();
-                    addMessage(data.response, false);
-                } else {
-                    const error = await response.json();
-                    addMessage(`Error: ${error.detail || 'Failed to get response'}`, false);
-                }
+                addMessage(responseText || 'No response received.', false);
             } catch (error) {
                 hideLoading();
                 addMessage(`Error: ${error.message || 'Request failed'}. Make sure the backend is running on ${API_URL}`, false);
